@@ -1,10 +1,10 @@
-
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 const heroImages = [
   "/7c083e83e89fe05f6dacec4418405e32.jpg.jpeg",
@@ -17,6 +17,32 @@ const heroImages = [
 export default function Hero() {
   const [currentImage, setCurrentImage] = useState(0);
 
+  // Get logged-in user session
+  const { data: session, isPending } = authClient.useSession();
+
+  const user = session?.user;
+  const role = user?.role?.toLowerCase();
+
+  // Determine dashboard based on user role
+  const dashboard =
+    role === "admin"
+      ? {
+          label: "Admin Dashboard",
+          href: "/admin-dashboard",
+        }
+      : role === "vendor"
+        ? {
+            label: "Vendor Dashboard",
+            href: "/vendor-dashboard",
+          }
+        : role === "customer"
+          ? {
+              label: "Customer Dashboard",
+              href: "/customer-dashboard",
+            }
+          : null;
+
+  // Background image slider
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentImage((prev) => (prev + 1) % heroImages.length);
@@ -53,11 +79,13 @@ export default function Hero() {
       {/* Hero Content */}
       <div className="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center text-white">
 
+        {/* Badge */}
         <div className="mb-5 flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-medium tracking-wider backdrop-blur-md sm:text-sm">
           <Sparkles size={15} className="text-rose-300" />
           YOUR DREAM WEDDING STARTS HERE
         </div>
 
+        {/* Heading */}
         <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
           Make Your Special Day
           <span className="mt-2 block text-rose-300">
@@ -65,32 +93,57 @@ export default function Hero() {
           </span>
         </h1>
 
+        {/* Description */}
         <p className="mt-5 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
           Discover the perfect wedding services, connect with trusted
           vendors, and bring your dream celebration to life with U Mingle.
         </p>
 
-        {/* Buttons */}
+        {/* Dynamic Buttons */}
         <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row">
 
+          {/* Explore Services */}
           <Link
             href="/services"
             className="group flex items-center gap-2 rounded-full bg-rose-500 px-7 py-3 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-rose-600"
           >
             Explore Services
+
             <ArrowRight
               size={17}
               className="transition-transform group-hover:translate-x-1"
             />
           </Link>
 
-          <Link
-            href="/register"
-            className="rounded-full border border-white/70 bg-white/10 px-7 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-white hover:text-gray-900"
-          >
-            Get Started
-          </Link>
-
+          {/* Show button after session loads */}
+          {!isPending && (
+            <>
+              {user ? (
+                dashboard ? (
+                  <Link
+                    href={dashboard.href}
+                    className="rounded-full border border-white/70 bg-white/10 px-7 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-white hover:text-gray-900"
+                  >
+                    {dashboard.label}
+                  </Link>
+                ) : (
+                  <Link
+                    href="/"
+                    className="rounded-full border border-white/70 bg-white/10 px-7 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-white hover:text-gray-900"
+                  >
+                    Go to Home
+                  </Link>
+                )
+              ) : (
+                <Link
+                  href="/register"
+                  className="rounded-full border border-white/70 bg-white/10 px-7 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-white hover:text-gray-900"
+                >
+                  Get Started
+                </Link>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -109,7 +162,6 @@ export default function Hero() {
           />
         ))}
       </div>
-
     </section>
   );
 }
