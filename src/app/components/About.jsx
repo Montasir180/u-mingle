@@ -144,9 +144,9 @@ export default function About() {
           </h2>
 
           <p className="mt-6 leading-8 text-gray-600">
-            Planning a wedding is one of life's most exciting experiences,
+            Planning a wedding is one of life&apos;s most exciting experiences,
             but finding the right services can sometimes feel overwhelming.
-            That's where U Mingle comes in.
+            That&apos;s where U Mingle comes in.
           </p>
 
           <p className="mt-4 leading-8 text-gray-600">
@@ -302,7 +302,7 @@ export default function About() {
           </div>
 
           <h2 className="text-3xl font-extrabold sm:text-5xl">
-            Let's Make Your Dream Wedding Happen.
+            Let&apos;s Make Your Dream Wedding Happen.
           </h2>
 
           <p className="mx-auto mt-5 max-w-xl leading-7 text-rose-50">

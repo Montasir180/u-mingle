@@ -12,6 +12,10 @@ import {
   Sparkles,
 } from "lucide-react";
 
+// This page is auth-gated and verifies the Stripe session on every request,
+// so there is no static shell to prerender.
+export const instant = false;
+
 export default async function PaymentSuccessPage({ searchParams }) {
   const user = await requireUser(["vendor"]);
 

@@ -22,7 +22,7 @@ import { authClient } from "@/lib/auth-client";
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Explore Services", href: "/services" },
-  { name: "About Us", href: "/" },
+  { name: "About Us", href: "/about" },
   { name: "Contact", href: "/" },
 ];
 
