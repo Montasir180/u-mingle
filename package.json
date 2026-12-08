@@ -10,10 +10,11 @@
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.29",
+    "@stripe/stripe-js": "^10.5.0",
     "better-auth": "^1.7.29",
     "lucide-react": "^1.88.0",
     "mongodb": "^7.10.0",
-    "next": "16.5.0",
+    "next": "^16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "stripe": "^23.2.0"
