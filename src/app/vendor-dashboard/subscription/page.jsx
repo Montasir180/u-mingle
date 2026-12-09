@@ -41,7 +41,7 @@ async function SubscriptionContent() {
     "Create wedding services",
     "Manage customer requests",
     "Manage your business profile",
-    "Up to 3 active approved services",
+    "Up to 3 services",
   ];
 
   const premiumFeatures = [
@@ -105,7 +105,7 @@ async function SubscriptionContent() {
             <p className="mt-3 text-sm text-gray-600">
               {isPremium
                 ? "You have access to unlimited service publishing."
-                : "You can publish up to 3 active approved services."}
+                : "You can add up to 3 services. Upgrade to Premium for unlimited services."}
             </p>
           </div>
 

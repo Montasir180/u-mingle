@@ -3,8 +3,10 @@ import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDatabase } from "@/lib/mongodb";
 import { requireApiUser } from "@/lib/require-user";
-
-const FREE_PLAN_SERVICE_LIMIT = 3;
+import {
+  FREE_SERVICE_LIMIT,
+  isPremiumPlan,
+} from "@/lib/service-limit";
 
 async function requireAdmin() {
   const result = await requireApiUser(["admin"]);
@@ -59,10 +61,10 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    // The free plan's 3-active-service cap is only checked when a service is
-    // created, at which point nothing is approved yet. Re-check it here,
-    // otherwise a free vendor could create any number of services and have
-    // them all approved.
+    // Creation is capped at 3 services for free vendors, but a vendor who
+    // later downgrades (or services created before that cap) could still
+    // exceed 3 live ones. Re-check the active-approved cap here before
+    // approving, so the limit holds either way.
     if (status === "approved") {
       const vendorId = service.vendorId;
 
@@ -71,11 +73,7 @@ export async function PATCH(request, { params }) {
           _id: new ObjectId(vendorId),
         });
 
-        const subscriptionPlan = (
-          vendor?.subscriptionPlan || "free"
-        ).toLowerCase();
-
-        if (subscriptionPlan !== "premium") {
+        if (!isPremiumPlan(vendor)) {
           const otherActiveServices = await db
             .collection("services")
             .countDocuments({
@@ -85,7 +83,7 @@ export async function PATCH(request, { params }) {
               _id: { $ne: new ObjectId(id) },
             });
 
-          if (otherActiveServices >= FREE_PLAN_SERVICE_LIMIT) {
+          if (otherActiveServices >= FREE_SERVICE_LIMIT) {
             return NextResponse.json(
               {
                 message:

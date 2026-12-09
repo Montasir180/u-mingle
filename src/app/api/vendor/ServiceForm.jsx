@@ -3,15 +3,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Upload,
   ImagePlus,
   Loader2,
   CheckCircle2,
   X,
+  Crown,
 } from "lucide-react";
 
 import { SERVICE_CATEGORIES } from "@/lib/categories";
+import {
+  SERVICE_LIMIT_MESSAGE,
+  SERVICE_LIMIT_CODE,
+  PREMIUM_SUBSCRIPTION_URL,
+} from "@/lib/service-limit";
 
 const categories = SERVICE_CATEGORIES;
 
@@ -31,6 +38,7 @@ export default function ServiceForm() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [limitReached, setLimitReached] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -111,6 +119,7 @@ export default function ServiceForm() {
     setLoading(true);
     setError("");
     setMessage("");
+    setLimitReached(false);
 
     try {
       const price = Number(form.price);
@@ -179,6 +188,13 @@ export default function ServiceForm() {
       });
 
       const data = await response.json();
+
+      // The add-service page hides this form at the limit, but the count
+      // can change between page load and submit — the API is authoritative.
+      if (response.status === 403 && data.code === SERVICE_LIMIT_CODE) {
+        setLimitReached(true);
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(
@@ -403,6 +419,23 @@ export default function ServiceForm() {
           />
         </div>
       </div>
+
+      {/* Service limit reached (free plan) */}
+      {limitReached && (
+        <div className="mt-5 rounded-2xl border border-rose-100 bg-rose-50 p-5 text-center">
+          <p className="text-sm font-medium text-rose-600">
+            {SERVICE_LIMIT_MESSAGE}
+          </p>
+
+          <Link
+            href={PREMIUM_SUBSCRIPTION_URL}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-600"
+          >
+            <Crown size={16} />
+            Upgrade to Premium
+          </Link>
+        </div>
+      )}
 
       {/* Error */}
       {error && (

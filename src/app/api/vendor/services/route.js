@@ -3,6 +3,13 @@ import { ObjectId } from "mongodb";
 import { getDatabase } from "@/lib/mongodb";
 import { getVendorSession } from "@/lib/vendor-api";
 import { SERVICE_CATEGORIES } from "@/lib/categories";
+import {
+  SERVICE_LIMIT_MESSAGE,
+  SERVICE_LIMIT_CODE,
+  PREMIUM_SUBSCRIPTION_URL,
+  countServicesTowardsLimit,
+  hasReachedServiceLimit,
+} from "@/lib/service-limit";
 
 const categories = SERVICE_CATEGORIES;
 
@@ -105,24 +112,21 @@ export async function POST(request) {
       );
     }
 
-    const subscriptionPlan =
-      user.subscriptionPlan || "free";
+    // Free vendors may have at most 3 services (pending or approved);
+    // Premium vendors are unlimited. Enforced here so direct API calls
+    // cannot bypass the UI. The admin approval endpoint re-checks the
+    // active-approved cap before a service can go live.
+    const serviceCount = await countServicesTowardsLimit(
+      db,
+      result.user.id
+    );
 
-    const activeServices = await db.collection("services")
-      .countDocuments({
-        vendorId: result.user.id,
-        isActive: true,
-        status: "approved",
-      });
-
-    if (
-      subscriptionPlan.toLowerCase() !== "premium" &&
-      activeServices >= 3
-    ) {
+    if (hasReachedServiceLimit(user, serviceCount)) {
       return NextResponse.json(
         {
-          message:
-            "Free plan allows a maximum of 3 active approved services. Upgrade to Premium to publish more.",
+          message: SERVICE_LIMIT_MESSAGE,
+          code: SERVICE_LIMIT_CODE,
+          upgradeUrl: PREMIUM_SUBSCRIPTION_URL,
         },
         { status: 403 }
       );
