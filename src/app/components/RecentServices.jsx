@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import {
   ArrowRight,
@@ -17,7 +19,23 @@ const formatPrice = (price) => {
   }).format(Number(price) || 0);
 };
 
-export default async function RecentServices() {
+// The services grid reads live database data on every request, so it is
+// rendered behind a Suspense boundary. This lets Next.js prerender the
+// rest of the home page statically.
+export default function RecentServices() {
+  return (
+    <Suspense fallback={<ServicesSectionSkeleton />}>
+      <RecentServicesContent />
+    </Suspense>
+  );
+}
+
+async function RecentServicesContent() {
+  // Marks this subtree as request-time dynamic. The Mongo driver reads
+  // the current time internally, which fails prerendering if it runs
+  // before any uncached or request data is accessed.
+  await connection();
+
   let services = [];
 
   try {
@@ -221,6 +239,26 @@ export default async function RecentServices() {
             Showing the latest {services.length} services
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+// Loading placeholder shown while the live services query streams in.
+function ServicesSectionSkeleton() {
+  return (
+    <section className="relative overflow-hidden bg-[#fffaf8] px-5 py-20 sm:py-24">
+      <div className="relative mx-auto max-w-7xl">
+        <div className="mb-12 h-12 w-72 animate-pulse rounded-full bg-rose-100" />
+
+        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="h-96 animate-pulse rounded-3xl bg-white shadow-sm"
+            />
+          ))}
+        </div>
       </div>
     </section>
   );

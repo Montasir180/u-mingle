@@ -218,7 +218,9 @@ export default function ServicesClient({ services = [] }) {
                   <button
                     type="button"
                     aria-label="Save service"
-                    className="absolute right-4 top-4 rounded-full bg-white/95 p-2 text-gray-500 shadow transition hover:text-rose-500"
+                    disabled
+                    title="Save feature coming soon"
+                    className="absolute right-4 top-4 rounded-full bg-white/95 p-2 text-gray-400 shadow"
                   >
                     <Heart size={17} />
                   </button>

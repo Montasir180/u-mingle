@@ -33,6 +33,15 @@ export const auth = betterAuth({
 
   user: {
     additionalFields: {
+      // User phone number
+      phone: {
+        type: "string",
+        required: false,
+        input: true,
+        returned: true,
+      },
+
+      // User role
       role: {
         type: "string",
         required: false,
@@ -40,6 +49,8 @@ export const auth = betterAuth({
         input: true,
         returned: true,
       },
+
+      // Account blocked status
       isBlocked: {
         type: "boolean",
         required: false,
@@ -47,6 +58,8 @@ export const auth = betterAuth({
         input: false,
         returned: true,
       },
+
+      // Subscription plan
       subscriptionPlan: {
         type: "string",
         required: false,
@@ -57,9 +70,7 @@ export const auth = betterAuth({
     },
   },
 
-  // Server-side enforcement of admin registration. The client sends an
-  // "adminCode" alongside the sign-up payload; it is validated here and
-  // never stored, so a direct API call cannot bypass the check.
+  // Server-side enforcement of admin registration.
   databaseHooks: {
     user: {
       create: {
@@ -68,8 +79,11 @@ export const auth = betterAuth({
             return;
           }
 
-          const expectedCode = process.env.ADMIN_REGISTRATION_CODE;
-          const providedCode = context?.body?.adminCode;
+          const expectedCode =
+            process.env.ADMIN_REGISTRATION_CODE;
+
+          const providedCode =
+            context?.body?.adminCode;
 
           if (
             !expectedCode ||
@@ -84,10 +98,7 @@ export const auth = betterAuth({
         },
       },
 
-      // `role` must be writable at sign-up (that is how the admin code flow
-      // works) but never afterwards: better-auth's /update-user accepts any
-      // additional field marked `input: true`, so without this guard any
-      // signed-in user could promote themselves to admin.
+      // Prevent users from changing their account role.
       update: {
         before: async (data) => {
           if (data && data.role !== undefined) {

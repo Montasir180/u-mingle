@@ -4,7 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Loader2, MapPin, Send } from "lucide-react";
 
-const today = new Date().toISOString().slice(0, 10);
+// Local calendar date, so the picker's minimum matches the user's "today"
+// (toISOString() returns the UTC date, which disagrees with the server's
+// validation for users east or west of UTC).
+function getLocalToday() {
+  const now = new Date();
+
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+const today = getLocalToday();
 
 export default function BookingForm({ service }) {
   const router = useRouter();
@@ -45,7 +58,16 @@ export default function BookingForm({ service }) {
         }),
       });
 
-      const data = await response.json();
+      // A proxy error page returns non-JSON; don't crash on parsing it.
+      let data;
+
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error(
+          `Request failed (${response.status}). Please try again.`
+        );
+      }
 
       if (!response.ok) {
         throw new Error(data.message);

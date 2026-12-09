@@ -23,7 +23,7 @@ const navLinks = [
   { name: "Home", href: "/" },
   { name: "Explore Services", href: "/services" },
   { name: "About Us", href: "/about" },
-  { name: "Contact", href: "/" },
+  
 ];
 
 const dashboardRoutes = {

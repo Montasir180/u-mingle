@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   User,
+  Phone,
   Image as ImageIcon,
   Lock,
   Save,
@@ -11,14 +12,17 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { isValidPhone } from "@/lib/phone";
 
 export default function ProfileForm({ user }) {
   const router = useRouter();
 
   const [profile, setProfile] = useState({
     name: user.name || "",
+    phone: user.phone || "",
     image: user.image || "",
   });
+
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState(null);
 
@@ -27,25 +31,35 @@ export default function ProfileForm({ user }) {
     next: "",
     confirm: "",
   });
+
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordMsg, setPasswordMsg] = useState(null);
 
+  // Handle profile input changes
   const handleProfileChange = (e) => {
     const { name, value } = e.target;
 
-    setProfile((prev) => ({ ...prev, [name]: value }));
+    setProfile((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
 
     if (profileMsg) setProfileMsg(null);
   };
 
+  // Handle password input changes
   const handlePasswordChange = (e) => {
     const { name, value } = e.target;
 
-    setPasswords((prev) => ({ ...prev, [name]: value }));
+    setPasswords((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
 
     if (passwordMsg) setPasswordMsg(null);
   };
 
+  // Update profile
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setProfileMsg(null);
@@ -58,11 +72,23 @@ export default function ProfileForm({ user }) {
       return;
     }
 
+    const phone = profile.phone.trim();
+
+    // Phone is optional, but when provided it must be valid.
+    if (phone && !isValidPhone(phone)) {
+      setProfileMsg({
+        type: "error",
+        text: "Please enter a valid phone number.",
+      });
+      return;
+    }
+
     try {
       setSavingProfile(true);
 
       const { error } = await authClient.updateUser({
         name: profile.name.trim(),
+        phone: profile.phone.trim(),
         image: profile.image.trim() || null,
       });
 
@@ -86,6 +112,7 @@ export default function ProfileForm({ user }) {
     }
   };
 
+  // Change password
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setPasswordMsg(null);
@@ -147,7 +174,11 @@ export default function ProfileForm({ user }) {
         text: "Password changed successfully.",
       });
 
-      setPasswords({ current: "", next: "", confirm: "" });
+      setPasswords({
+        current: "",
+        next: "",
+        confirm: "",
+      });
     } catch (err) {
       setPasswordMsg({
         type: "error",
@@ -168,6 +199,7 @@ export default function ProfileForm({ user }) {
 
       <form onSubmit={handleProfileSubmit} className="space-y-5">
 
+        {/* Full Name */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
             Full Name
@@ -192,6 +224,35 @@ export default function ProfileForm({ user }) {
           </div>
         </div>
 
+        {/* Phone Number */}
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Phone Number
+          </label>
+
+          <div className="relative">
+            <Phone
+              size={18}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+
+            <input
+              type="tel"
+              name="phone"
+              autoComplete="tel"
+              value={profile.phone}
+              onChange={handleProfileChange}
+              placeholder="+8801XXXXXXXXX"
+              className="w-full rounded-xl border border-gray-200 py-3 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+            />
+          </div>
+
+          <p className="mt-2 text-xs text-gray-400">
+            Optional. Keep your phone number updated so customers and vendors can contact you about bookings.
+          </p>
+        </div>
+
+        {/* Profile Image */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
             Profile Image URL
@@ -230,6 +291,7 @@ export default function ProfileForm({ user }) {
           </div>
         </div>
 
+        {/* Profile Messages */}
         {profileMsg && (
           <p
             role="alert"
@@ -243,6 +305,7 @@ export default function ProfileForm({ user }) {
           </p>
         )}
 
+        {/* Save Profile */}
         <button
           type="submit"
           disabled={savingProfile}
@@ -261,6 +324,7 @@ export default function ProfileForm({ user }) {
 
       <form onSubmit={handlePasswordSubmit} className="space-y-5">
 
+        {/* Current Password */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
             Current Password
@@ -285,6 +349,7 @@ export default function ProfileForm({ user }) {
           </div>
         </div>
 
+        {/* New Password */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
             New Password
@@ -313,6 +378,7 @@ export default function ProfileForm({ user }) {
           </p>
         </div>
 
+        {/* Confirm Password */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
             Confirm New Password
@@ -337,6 +403,7 @@ export default function ProfileForm({ user }) {
           </div>
         </div>
 
+        {/* Password Messages */}
         {passwordMsg && (
           <p
             role="alert"
@@ -350,6 +417,7 @@ export default function ProfileForm({ user }) {
           </p>
         )}
 
+        {/* Update Password */}
         <button
           type="submit"
           disabled={savingPassword}

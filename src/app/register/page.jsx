@@ -1,9 +1,9 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
 import {
   UserRound,
   Store,
@@ -13,12 +13,14 @@ import {
   Mail,
   Lock,
   User,
+  Phone,
   ArrowRight,
   Sparkles,
   Heart,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { isValidPhone } from "@/lib/phone";
 
 const roles = [
   {
@@ -53,6 +55,7 @@ export default function RegisterPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
     adminCode: "",
   });
@@ -80,10 +83,26 @@ export default function RegisterPage() {
     }));
   };
 
-  // Password validation
+  // Form validation
   const validateForm = () => {
     if (formData.name.trim().length < 2) {
       return "Please enter your full name.";
+    }
+
+    if (!formData.email.trim()) {
+      return "Please enter your email address.";
+    }
+
+    const phone = formData.phone.trim();
+
+    if (!isValidPhone(phone)) {
+      return "Please enter a valid phone number.";
+    }
+
+    // Length is checked first so a short password reports the actual
+    // problem instead of a missing uppercase letter.
+    if (formData.password.length < 6) {
+      return "Password must be at least 6 characters.";
     }
 
     if (!/[A-Z]/.test(formData.password)) {
@@ -92,10 +111,6 @@ export default function RegisterPage() {
 
     if (!/[a-z]/.test(formData.password)) {
       return "Password must contain at least one lowercase letter.";
-    }
-
-    if (formData.password.length < 6) {
-      return "Password must be at least 6 characters.";
     }
 
     if (role === "admin" && !formData.adminCode.trim()) {
@@ -124,10 +139,12 @@ export default function RegisterPage() {
         await authClient.signUp.email({
           name: formData.name.trim(),
           email: formData.email.trim(),
+          phone: formData.phone.trim(),
           password: formData.password,
           role: role,
+
           ...(role === "admin" && {
-            adminCode: formData.adminCode,
+            adminCode: formData.adminCode.trim(),
           }),
         });
 
@@ -255,6 +272,37 @@ export default function RegisterPage() {
                 />
 
               </div>
+            </div>
+
+            {/* Phone Number */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Phone Number
+              </label>
+
+              <div className="relative">
+
+                <Phone
+                  size={18}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+
+                <input
+                  type="tel"
+                  name="phone"
+                  required
+                  autoComplete="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  placeholder="+8801XXXXXXXXX"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-3 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-rose-400 focus:bg-white focus:ring-2 focus:ring-rose-100"
+                />
+
+              </div>
+
+              <p className="mt-2 text-xs text-gray-400">
+                Your phone number will be shared with the other party when you make or receive a booking.
+              </p>
             </div>
 
             {/* Email */}

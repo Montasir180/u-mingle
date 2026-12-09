@@ -110,7 +110,7 @@ export default function ServiceList() {
         </div>
       )}
 
-      {services.length === 0 ? (
+      {error ? null : services.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-gray-200 bg-white py-20 text-center">
 
           <Store className="mx-auto text-rose-400" size={45} />

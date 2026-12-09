@@ -1,11 +1,33 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
+
 import { getDatabase } from "@/lib/mongodb";
 import { requireApiUser } from "@/lib/require-user";
 
-// CUSTOMER CREATES A BOOKING
+// Find a Better Auth user by ID.
+async function findUserById(db, userId) {
+  const userCollection = db.collection("user");
+
+  const conditions = [
+    { id: userId },
+    { _id: userId },
+  ];
+
+  if (ObjectId.isValid(userId)) {
+    conditions.push({
+      _id: new ObjectId(userId),
+    });
+  }
+
+  return userCollection.findOne({
+    $or: conditions,
+  });
+}
+
+// Create booking
 export async function POST(request) {
   try {
+    // Only customers can create bookings.
     const auth = await requireApiUser(["customer"]);
 
     if (auth.error) {
@@ -15,88 +37,172 @@ export async function POST(request) {
       );
     }
 
-    const body = await request.json();
+    const {
+      serviceId,
+      eventDate,
+      eventLocation,
+      notes,
+    } = await request.json();
 
-    const { serviceId, eventDate, eventLocation, notes } = body;
-
-    if (!ObjectId.isValid(serviceId)) {
+    // Validate service ID.
+    if (!serviceId || !ObjectId.isValid(serviceId)) {
       return NextResponse.json(
         { message: "Invalid service ID." },
         { status: 400 }
       );
     }
 
-    const parsedDate = new Date(eventDate);
-
-    if (!eventDate || Number.isNaN(parsedDate.getTime())) {
+    // Validate required fields.
+    if (!eventDate || !eventLocation?.trim()) {
       return NextResponse.json(
-        { message: "Please provide a valid event date." },
+        {
+          message: "Event date and location are required.",
+        },
         { status: 400 }
       );
     }
 
-    if (!eventLocation?.trim()) {
+    const selectedDate = new Date(eventDate);
+
+    if (Number.isNaN(selectedDate.getTime())) {
       return NextResponse.json(
-        { message: "Please provide an event location." },
+        { message: "Invalid event date." },
+        { status: 400 }
+      );
+    }
+
+    // The date input submits a plain calendar date (parsed as UTC
+    // midnight), so compare against the start of today rather than the
+    // current time — otherwise selecting today is rejected even though
+    // the picker allows it.
+    const startOfToday = new Date();
+    startOfToday.setUTCHours(0, 0, 0, 0);
+
+    if (selectedDate < startOfToday) {
+      return NextResponse.json(
+        { message: "Event date cannot be in the past." },
         { status: 400 }
       );
     }
 
     const db = await getDatabase();
 
+    // Find approved and active service.
     const service = await db.collection("services").findOne({
       _id: new ObjectId(serviceId),
       status: "approved",
-      isActive: true,
+      isActive: { $ne: false },
     });
 
     if (!service) {
       return NextResponse.json(
-        { message: "This service is no longer available." },
+        {
+          message: "Service not found or unavailable.",
+        },
         { status: 404 }
       );
     }
 
+    // Prevent vendors from booking their own services.
     if (service.vendorId === auth.user.id) {
       return NextResponse.json(
-        { message: "You cannot book your own service." },
+        {
+          message: "You cannot book your own service.",
+        },
         { status: 403 }
       );
     }
 
-    const booking = {
-      serviceId: serviceId.toString(),
-      serviceName: service.serviceName,
-      category: service.category || null,
-      price: Number(service.price) || 0,
-      vendorId: service.vendorId,
-      vendorName: service.vendorName || null,
+    // Prevent duplicate active bookings for the same
+    // service and event date. eventDate is stored as UTC midnight of
+    // the picked day, so build the range in UTC regardless of the
+    // server's timezone.
+    const startOfDay = new Date(selectedDate);
+    startOfDay.setUTCHours(0, 0, 0, 0);
+
+    const endOfDay = new Date(selectedDate);
+    endOfDay.setUTCHours(23, 59, 59, 999);
+
+    const existingBooking = await db.collection("bookings").findOne({
       customerId: auth.user.id,
-      customerName: auth.user.name,
-      customerEmail: auth.user.email,
-      eventDate: parsedDate,
+      serviceId,
+      eventDate: {
+        $gte: startOfDay,
+        $lte: endOfDay,
+      },
+      status: {
+        $in: ["pending", "accepted"],
+      },
+    });
+
+    if (existingBooking) {
+      return NextResponse.json(
+        {
+          message: "You already have an active booking for this service on that date.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Get vendor's contact information.
+    const vendor = await findUserById(
+      db,
+      service.vendorId
+    );
+
+    if (!vendor) {
+      return NextResponse.json(
+        {
+          message: "Vendor information could not be found.",
+        },
+        { status: 404 }
+      );
+    }
+
+    // Save booking.
+    const booking = {
+      serviceId,
+      serviceName: service.serviceName,
+      category: service.category,
+      price: Number(service.price) || 0,
+
+      vendorId: service.vendorId,
+      vendorName: vendor.name || service.vendorName || "",
+      vendorEmail: vendor.email || "",
+      vendorPhone: vendor.phone || "",
+
+      customerId: auth.user.id,
+      customerName: auth.user.name || "",
+      customerEmail: auth.user.email || "",
+      customerPhone: auth.user.phone || "",
+
+      eventDate: selectedDate,
       eventLocation: eventLocation.trim(),
-      notes: typeof notes === "string" ? notes.trim().slice(0, 1000) : "",
+      notes: typeof notes === "string" ? notes.trim() : "",
+
       status: "pending",
+
       createdAt: new Date(),
       updatedAt: new Date(),
     };
 
-    const inserted = await db.collection("bookings").insertOne(booking);
+    const result = await db.collection("bookings").insertOne(booking);
 
     return NextResponse.json(
       {
-        message: "Booking request sent. The vendor will review it shortly.",
-        bookingId: inserted.insertedId.toString(),
+        message: "Booking request submitted successfully.",
+        bookingId: result.insertedId.toString(),
       },
       { status: 201 }
     );
 
   } catch (error) {
-    console.error("Create booking error:", error);
+    console.error("Booking creation error:", error);
 
     return NextResponse.json(
-      { message: "Failed to create booking." },
+      {
+        message: "Could not create booking. Please try again.",
+      },
       { status: 500 }
     );
   }

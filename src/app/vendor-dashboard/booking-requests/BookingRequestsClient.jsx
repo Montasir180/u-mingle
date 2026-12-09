@@ -8,8 +8,9 @@ export default function BookingRequestsClient({ user }) {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [updatingId, setUpdatingId] = useState(null);
 
-  async function loadData() {
+  async function loadData({ silent = false } = {}) {
     try {
       const response = await fetch("/api/vendor/bookings");
       const data = await response.json();
@@ -19,9 +20,18 @@ export default function BookingRequestsClient({ user }) {
       }
 
       setBookings(data);
+      setError("");
 
     } catch (err) {
-      setError(err.message);
+      // A failed background refresh must not replace a list that is
+      // already on screen — surface it without clearing the bookings.
+      if (silent) {
+        alert(
+          "Your change was saved, but the list could not be refreshed. Please reload the page."
+        );
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -36,6 +46,12 @@ export default function BookingRequestsClient({ user }) {
   }, []);
 
   async function updateBooking(bookingId, status) {
+    // Ignore repeat clicks while a decision is in flight; the API only
+    // accepts pending bookings, so a second request would 404.
+    if (updatingId) return;
+
+    setUpdatingId(bookingId);
+
     try {
       const response = await fetch("/api/vendor/bookings", {
         method: "PATCH",
@@ -51,10 +67,12 @@ export default function BookingRequestsClient({ user }) {
         throw new Error(data.message);
       }
 
-      await loadData();
+      await loadData({ silent: true });
 
     } catch (err) {
       alert(err.message);
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -103,9 +121,17 @@ export default function BookingRequestsClient({ user }) {
                     {booking.serviceName || "Wedding Service"}
                   </h3>
 
-                  <p className="mt-2 text-sm text-gray-500">
-                    Customer ID: {booking.customerId}
+                  <p className="mt-2 text-sm font-medium text-gray-700">
+                    {booking.customerName || "Unknown customer"}
                   </p>
+
+                  {(booking.customerEmail || booking.customerPhone) && (
+                    <p className="mt-1 text-sm text-gray-500">
+                      {[booking.customerEmail, booking.customerPhone]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
 
                   <p className="mt-1 text-sm text-gray-500">
                     Event Date:{" "}
@@ -120,7 +146,15 @@ export default function BookingRequestsClient({ user }) {
                 </div>
 
                 <div>
-                  <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-semibold capitalize text-amber-600">
+                  <span
+                    className={`rounded-full px-3 py-2 text-xs font-semibold capitalize ${
+                      booking.status === "accepted"
+                        ? "bg-green-50 text-green-600"
+                        : booking.status === "rejected"
+                        ? "bg-red-50 text-red-600"
+                        : "bg-amber-50 text-amber-600"
+                    }`}
+                  >
                     {booking.status}
                   </span>
                 </div>
@@ -130,7 +164,8 @@ export default function BookingRequestsClient({ user }) {
                 <div className="mt-5 flex gap-3 border-t border-gray-100 pt-4">
                   <button
                     onClick={() => updateBooking(booking._id, "accepted")}
-                    className="flex items-center gap-2 rounded-lg bg-green-50 px-4 py-2 text-sm font-semibold text-green-600 hover:bg-green-100"
+                    disabled={updatingId === booking._id}
+                    className="flex items-center gap-2 rounded-lg bg-green-50 px-4 py-2 text-sm font-semibold text-green-600 hover:bg-green-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Check size={16} />
                     Accept
@@ -138,7 +173,8 @@ export default function BookingRequestsClient({ user }) {
 
                   <button
                     onClick={() => updateBooking(booking._id, "rejected")}
-                    className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
+                    disabled={updatingId === booking._id}
+                    className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <X size={16} />
                     Reject
