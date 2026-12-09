@@ -1,40 +1,21 @@
-# U Mingle 💍
+# 💍 U Mingle
 ### Your Perfect Wedding Starts Here
 
-U Mingle is a modern wedding services marketplace that connects customers with professional wedding vendors. Customers can discover wedding services, explore vendors, and send booking requests. Vendors can manage services, handle bookings, and upgrade to premium subscriptions.
+U Mingle is a modern wedding services marketplace that connects customers with professional wedding vendors. Customers can explore wedding services, find suitable vendors, and send booking requests. Vendors can manage their services, handle bookings, and grow their businesses through premium subscriptions.
 
-## ✨ Key Features
+## ✨ Important Features
 
-### 👤 Customer
-- Browse wedding services.
-- Explore different service categories.
-- View service details and vendor information.
-- Send booking requests.
-- Track booking status.
-- Cancel pending booking requests.
-- Manage personal profile.
-
-### 🏪 Vendor
-- Vendor registration and authentication.
-- Create and manage wedding services.
-- Upload service images.
-- Manage incoming booking requests.
-- Accept or reject booking requests.
-- View customer contact information for relevant bookings.
-- Manage vendor profile.
-- Upgrade to Premium subscription.
-
-### 💎 Subscription System
-- Free vendor accounts.
-- Maximum 3 services for free vendors.
-- Premium subscription through Stripe.
-- Premium vendors can add more services.
-
-### 🛡️ Admin
-- Admin dashboard.
-- Role-based access control.
-- Manage platform activities.
-- Monitor users and services.
+- **User Authentication:** Secure registration and login system.
+- **Role-Based Dashboard:** Separate dashboards for Customers, Vendors, and Admins.
+- **Explore Services:** Browse wedding services across different categories.
+- **Service Management:** Vendors can create, update, and manage their service listings.
+- **Booking System:** Customers can send booking requests with event details.
+- **Booking Management:** Vendors can accept or reject booking requests.
+- **Booking Cancellation:** Customers can cancel pending booking requests.
+- **Vendor Profiles:** View vendor information and contact details.
+- **Premium Subscription:** Vendors can upgrade their accounts through Stripe.
+- **Service Limit:** Free vendors can add up to 3 services, while Premium vendors can add more.
+- **Responsive Design:** Optimized for desktop, tablet, and mobile devices.
 
 ## 🛠️ Technology Stack
 
@@ -46,22 +27,19 @@ U Mingle is a modern wedding services marketplace that connects customers with p
 - DaisyUI
 - Lucide React
 
-### Backend
+### Backend & Database
 - Next.js API Routes
 - Node.js
 - MongoDB
 - Better Auth
 
-### Payment & Integrations
+### Integrations
 - Stripe
 - ImgBB API
 
-## 🚀 Getting Started
+## 🚀 Installation Instructions
 
 ### Prerequisites
-
-Make sure you have installed:
-
 - Node.js
 - npm
 - MongoDB
@@ -69,13 +47,13 @@ Make sure you have installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/Montasir180/u-mingle.git
 ```
 
-### 2. Navigate to Project
+### 2. Navigate to the Project
 
 ```bash
-cd U-Mingle
+cd u-mingle
 ```
 
 ### 3. Install Dependencies
@@ -86,16 +64,16 @@ npm install
 
 ### 4. Configure Environment Variables
 
-Create a `.env.local` file in the root directory.
+Create a `.env.local` file in the root directory and configure the required environment variables.
 
 ```env
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-
 MONGO_DB_URL=your_mongodb_connection_string
 MONGODB_DB=your_database_name
 
-BETTER_AUTH_SECRET=your_secret_key
+BETTER_AUTH_SECRET=your_auth_secret
 BETTER_AUTH_URL=http://localhost:3000
+
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 STRIPE_SECRET_KEY=your_stripe_secret_key
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
@@ -104,94 +82,45 @@ STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
 IMGBB_API_KEY=your_imgbb_api_key
 ```
 
-**Note:** Verify the exact environment variable names in your project before using this template.
+Replace the example values with your actual credentials. Check the source code for the exact environment variable names required by your configuration.
 
-### 5. Run Development Server
+## 💻 How to Run the Project Locally
+
+Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open:
-
-http://localhost:3000
-
-## 📁 Project Structure
+Open your browser and visit:
 
 ```text
-U-Mingle/
-│
-├── public/
-│
-├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── components/
-│   │   ├── customer-dashboard/
-│   │   ├── vendor-dashboard/
-│   │   ├── admin-dashboard/
-│   │   ├── services/
-│   │   ├── login/
-│   │   ├── register/
-│   │   └── profile/
-│   │
-│   └── lib/
-│       ├── auth.js
-│       ├── mongodb.js
-│       └── stripe.js
-│
-├── .env.local
-├── package.json
-└── README.md
+http://localhost:3000
 ```
 
-## 🔄 Booking Workflow
+### Production Build
 
-1. Customer explores wedding services.
-2. Customer selects a service.
-3. Customer submits a booking request.
-4. Vendor receives the booking request.
-5. Vendor accepts or rejects the request.
-6. Customer tracks the booking status.
-7. Customer can cancel a pending request.
-
-## 💳 Vendor Subscription Workflow
-
-1. Vendor registers for an account.
-2. Free vendors can add up to 3 services.
-3. Vendor can upgrade to Premium.
-4. Stripe handles subscription payments.
-5. Eligible Premium vendors can add more services.
-
-## 🔐 Security
-
-- Better Auth authentication.
-- Role-based authorization.
-- Protected dashboard routes.
-- Server-side booking ownership verification.
-- Backend service limit enforcement.
-- Secure payment processing.
-- Environment variables for sensitive credentials.
-
-## ⚙️ Available Scripts
+To create a production build:
 
 ```bash
-npm run dev
 npm run build
-npm run start
-npm run lint
 ```
 
-Check `package.json` for available scripts.
+To start the production server:
 
-## 🌐 Future Improvements
+```bash
+npm run start
+```
 
-- Advanced service filtering.
-- Vendor reviews and ratings.
-- Customer-vendor messaging.
-- Wedding planning tools.
-- Booking notifications.
-- Enhanced analytics dashboard.
+## 🌐 Live Website
+
+**Live Project:**  
+https://u-mingle.vercel.app/
+
+## 📂 Client Repository Links
+
+**GitHub Repository:**  
+https://github.com/Montasir180/u-mingle
 
 ## 👨‍💻 Developer
 
@@ -199,6 +128,6 @@ Check `package.json` for available scripts.
 
 Web Developer | Next.js | React.js | MongoDB
 
-## 📄 License
+---
 
-This project is currently developed for educational and portfolio purposes. Add a license before distributing it publicly.
+⭐ If you like this project, consider giving the repository a star!
