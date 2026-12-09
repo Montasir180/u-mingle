@@ -160,14 +160,8 @@ export default function RegisterPage() {
         );
       }
 
-      // Role-based dashboard redirection
-      const dashboardRoutes = {
-        customer: "/customer-dashboard",
-        vendor: "/vendor-dashboard",
-        admin: "/admin-dashboard",
-      };
-
-      router.replace(dashboardRoutes[role]);
+      // Land on the home page after registration for every role.
+      router.replace("/");
 
     } catch (err) {
       setError(

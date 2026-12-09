@@ -81,23 +81,8 @@ function LoginForm() {
         throw new Error("User session not found.");
       }
 
-      // Role-based redirection.
-      switch (user.role) {
-        case "admin":
-          router.replace("/admin-dashboard");
-          break;
-
-        case "vendor":
-          router.replace("/vendor-dashboard");
-          break;
-
-        case "customer":
-          router.replace("/customer-dashboard");
-          break;
-
-        default:
-          throw new Error("Your account has an invalid role.");
-      }
+      // Land on the home page after login for every role.
+      router.replace("/");
 
     } catch (err) {
       setError(err.message || "Login failed.");
