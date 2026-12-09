@@ -129,6 +129,26 @@ export async function PATCH(request) {
 
     const db = await getDatabase();
 
+    // Cancelled (or otherwise processed) bookings can never be accepted
+    // or rejected. The pending-only filter below enforces this atomically
+    // too; this check only exists to explain why to the vendor.
+    const existing = await db.collection("bookings").findOne({
+      _id: new ObjectId(bookingId),
+      vendorId: result.user.id,
+    });
+
+    if (existing && existing.status !== "pending") {
+      return NextResponse.json(
+        {
+          message:
+            existing.status === "cancelled"
+              ? "This booking was cancelled by the customer."
+              : "This booking has already been processed.",
+        },
+        { status: 409 }
+      );
+    }
+
     // Verify ownership and pending status.
     const updated = await db.collection("bookings").updateOne(
       {

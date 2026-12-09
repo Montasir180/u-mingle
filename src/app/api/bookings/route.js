@@ -207,3 +207,94 @@ export async function POST(request) {
     );
   }
 }
+
+// Cancel a pending booking (customer only, own bookings only).
+export async function PATCH(request) {
+  try {
+    const auth = await requireApiUser(["customer"]);
+
+    if (auth.error) {
+      return NextResponse.json(
+        { message: auth.error },
+        { status: auth.status }
+      );
+    }
+
+    const { bookingId } = await request.json();
+
+    if (!bookingId || !ObjectId.isValid(bookingId)) {
+      return NextResponse.json(
+        { message: "Invalid booking ID." },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDatabase();
+
+    // Only the booking's owner can see/manage it; anything else is a 404
+    // so existence of other customers' bookings is never leaked.
+    const booking = await db.collection("bookings").findOne({
+      _id: new ObjectId(bookingId),
+      customerId: auth.user.id,
+    });
+
+    if (!booking) {
+      return NextResponse.json(
+        { message: "Booking not found." },
+        { status: 404 }
+      );
+    }
+
+    if (booking.status !== "pending") {
+      return NextResponse.json(
+        {
+          message:
+            booking.status === "cancelled"
+              ? "This booking request has already been cancelled."
+              : "Only pending booking requests can be cancelled.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Atomic guard on status: if the vendor acts first, the filter no
+    // longer matches and nothing is changed.
+    const updated = await db.collection("bookings").updateOne(
+      {
+        _id: new ObjectId(bookingId),
+        customerId: auth.user.id,
+        status: "pending",
+      },
+      {
+        $set: {
+          status: "cancelled",
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (updated.matchedCount === 0) {
+      return NextResponse.json(
+        {
+          message: "This booking has already been processed.",
+        },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({
+      message: "Booking request cancelled successfully.",
+      status: "cancelled",
+    });
+
+  } catch (error) {
+    console.error("Booking cancellation error:", error);
+
+    return NextResponse.json(
+      {
+        message: "Could not cancel booking. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
+}

@@ -152,6 +152,8 @@ export default function BookingRequestsClient({ user }) {
                         ? "bg-green-50 text-green-600"
                         : booking.status === "rejected"
                         ? "bg-red-50 text-red-600"
+                        : booking.status === "cancelled"
+                        ? "bg-gray-100 text-gray-500"
                         : "bg-amber-50 text-amber-600"
                     }`}
                   >
@@ -159,6 +161,12 @@ export default function BookingRequestsClient({ user }) {
                   </span>
                 </div>
               </div>
+
+              {booking.status === "cancelled" && (
+                <p className="mt-5 border-t border-gray-100 pt-4 text-sm text-gray-500">
+                  This request was cancelled by the customer.
+                </p>
+              )}
 
               {booking.status === "pending" && (
                 <div className="mt-5 flex gap-3 border-t border-gray-100 pt-4">
